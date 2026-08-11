@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(cuid())
+  name      String
+  email     String    @unique
+  phone     String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  bookings  Booking[]
+}
+
+model BusOperator {
+  id       String @id @default(cuid())
+  name     String
+  rating   Float  @default(4.0)
+  buses    Bus[]
+}
+
+model Bus {
+  id           String        @id @default(cuid())
+  name         String
+  type         String // AC, Non-AC, Volvo, Sleeper, Semi-Sleeper
+  totalSeats   Int
+  operatorId   String
+  operator     BusOperator   @relation(fields: [operatorId], references: [id])
+  amenities    String        @default("") // JSON string of amenities
+  routes       Route[]
+  seats        Seat[]
+}
+
+model Route {
+  id            String   @id @default(cuid())
+  busId         String
+  bus           Bus      @relation(fields: [busId], references: [id])
+  fromCity      String
+  toCity        String
+  departureTime String   // HH:MM format
+  arrivalTime   String   // HH:MM format
+  duration      String   // e.g., "6h 30m"
+  price         Float
+  availableDate String   // YYYY-MM-DD format
+  isActive      Boolean  @default(true)
+  bookings      Booking[]
+}
+
+model Seat {
+  id          String   @id @default(cuid())
+  busId       String
+  bus         Bus      @relation(fields: [busId], references: [id])
+  seatNumber  String   // e.g., "A1", "A2", "B1"
+  seatType    String   // Window, Aisle, Middle
+  row         Int
+  col         Int
+  isAvailable Boolean  @default(true)
+}
+
+model Booking {
+  id              String   @id @default(cuid())
+  bookingRef      String   @unique
+  userId          String?
+  user            User?    @relation(fields: [userId], references: [id])
+  routeId         String
+  route           Route    @relation(fields: [routeId], references: [id])
+  passengerName   String
+  passengerAge    Int
+  passengerGender String
+  passengerPhone  String
+  passengerEmail  String
+  seatNumbers     String   // comma-separated seat numbers
+  totalFare       Float
+  bookingDate     DateTime @default(now())
+  travelDate      String
+  status          String   @default("confirmed") // confirmed, cancelled
+  paymentMethod   String   @default("Online")
+}
+
+model City {
+  id     String @id @default(cuid())
+  name   String @unique
+  state  String
+}
